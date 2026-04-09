@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lector Accesible para Alumnos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; background: #f0f0f0; }
+        button, input { 
+            padding: 20px; margin: 10px; font-size: 1.5rem; width: 100%; max-width: 400px; 
+            border-radius: 10px; border: none; cursor: pointer;
+        }
+        #leer { background-color: #28a745; color: white; }
+        #detener { background-color: #dc3545; color: white; }
+        #estado { margin-top: 20px; font-weight: bold; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <h1>Lector de PDF a Voz</h1>
+    
+    <label for="archivo">Selecciona el PDF:</label>
+    <input type="file" id="archivo" accept="application/pdf">
+
+    <button id="leer">Iniciar Lectura</button>
+    <button id="detener">Detener</button>
+
+    <div id="estado" aria-live="polite">Esperando archivo...</div>
+
+    <script>
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let textoExtraido = "";
+        const synth = window.speechSynthesis;
+
+        // 1. Función para extraer texto del PDF
+        document.getElementById('archivo').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('estado').innerText = "Procesando documento... por favor espera.";
+            
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+            let fullText = "";
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                const strings = content.items.map(item => item.str);
+                fullText += strings.join(" ") + " ";
+            }
+
+            textoExtraido = fullText;
+            document.getElementById('estado').innerText = "Documento listo para leer.";
+            alert("El documento se cargó correctamente.");
+        });
+
+        // 2. Función para leer en voz alta
+        document.getElementById('leer').addEventListener('click', () => {
+            if (!textoExtraido) {
+                alert("Primero selecciona un archivo PDF.");
+                return;
+            }
+            
+            const utternance = new SpeechSynthesisUtterance(textoExtraido);
+            utternance.lang = 'es-ES'; // Configura el idioma a español
+            synth.speak(utternance);
+            document.getElementById('estado').innerText = "Leyendo en voz alta...";
+        });
+
+        // 3. Detener la lectura
+        document.getElementById('detener').addEventListener('click', () => {
+            synth.cancel();
+            document.getElementById('estado').innerText = "Lectura detenida.";
+        });
+    </script>
+</body>
+</html>
